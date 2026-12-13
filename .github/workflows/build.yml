@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-    - name: Native Build
+      - name: Native Build
         run: |
           NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK:-/usr/local/lib/android/sdk/ndk/27.3.13750724}}"
           TOOLCHAIN_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
