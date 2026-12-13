@@ -26,7 +26,7 @@ jobs:
           export CXXFLAGS="--target=$TARGET"
           export LDFLAGS="--target=$TARGET"
 
-          mkdir -p project/app/src/main/jniLibs
+          mkdir -p project/app/src/main/jniLibs/arm64-v8a
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$NDK_DIR/build/cmake/android.toolchain.cmake" \
@@ -35,7 +35,7 @@ jobs:
             -DCMAKE_ANDROID_NDK_TOOLCHAIN_UNIFIED="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64" \
             -DCMAKE_C_COMPILER_TARGET="$TARGET"
           cmake --build build -j$(nproc)
-          cp build/*.so project/app/src/main/jniLibs/
+          cp build/stage/lib/*.so project/app/src/main/jniLibs/arm64-v8a/
       - name: App Build
         run: |
           cd project
