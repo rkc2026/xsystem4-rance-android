@@ -8,6 +8,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,12 +42,34 @@ jobs:
             -DCMAKE_C_COMPILER_TARGET="$TARGET"
           cmake --build build -j$(nproc)
           cp build/stage/lib/*.so project/app/src/main/jniLibs/arm64-v8a/
+
       - name: App Build
         run: |
           cd project
           JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew assembleDebug
-      - name: Upload artifacts
+
+      - name: Prepare release keystore
+        if: env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > project/keystore.jks
+
+      - name: Release App Build
+        if: env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        run: |
+          cd project
+          JAVA_HOME=$JAVA_HOME_17_X64 ./gradlew assembleRelease
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
+          name: app-debug.apk
           path: project/app/build/outputs/apk/debug/app-debug.apk
-          archive: false
+          if-no-files-found: error
+
+      - name: Upload release APK
+        if: env.KEYSTORE_BASE64 != '' && env.KEYSTORE_PASSWORD != '' && env.KEY_ALIAS != '' && env.KEY_PASSWORD != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-release.apk
+          path: project/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
