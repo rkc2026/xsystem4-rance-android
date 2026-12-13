@@ -12,10 +12,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - name: Native Build
+    - name: Native Build
         run: |
+          NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_NDK:-/usr/local/lib/android/sdk/ndk/27.3.13750724}}"
+          TOOLCHAIN_BIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          TARGET="aarch64-linux-android24"
+          export CC="$TOOLCHAIN_BIN/clang --target=$TARGET"
+          export CXX="$TOOLCHAIN_BIN/clang++ --target=$TARGET"
+          export AR="$TOOLCHAIN_BIN/llvm-ar"
+          export RANLIB="$TOOLCHAIN_BIN/llvm-ranlib"
+          export LD="$TOOLCHAIN_BIN/ld.lld"
+          export CFLAGS="--target=$TARGET"
+          export CXXFLAGS="--target=$TARGET"
+          export LDFLAGS="--target=$TARGET"
+
           mkdir -p project/app/src/main/jniLibs
-          cmake -B build -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_DIR/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-24 \
+            -DCMAKE_ANDROID_NDK_TOOLCHAIN_UNIFIED="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64" \
+            -DCMAKE_C_COMPILER_TARGET="$TARGET"
           cmake --build build -j$(nproc)
           cp build/*.so project/app/src/main/jniLibs/
       - name: App Build
